@@ -9,8 +9,7 @@ def test_health_aluno_4118():
     assert resposta.status_code == 200
     assert resposta.get_json()["status"] == "ok"
     assert resposta.headers["X-Aluno"] == ALUNO_ID
-    # Falha proposital do Lab 2: corrigir a expectativa para ALUNO_ID.
-    assert resposta.get_json()["service"] == ALUNO_ID + "-incorreto"
+    assert resposta.get_json()["service"] == ALUNO_ID
 
 
 def test_put_invalido_aluno_4118():

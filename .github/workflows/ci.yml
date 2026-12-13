@@ -1,0 +1,27 @@
+name: CI - aluno-4118
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes automatizados - aluno-4118
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt pytest
+      - name: Executar testes - aluno-4118
+        run: |
+          date -u "+%Y-%m-%dT%H:%M:%SZ"
+          echo "aluno-4118"
+          python -m pytest -v test_app.py

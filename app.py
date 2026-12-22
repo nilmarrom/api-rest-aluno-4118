@@ -4,7 +4,7 @@ from db import connect, initialize_database
 
 PROJECT_ID = "4118"
 app = Flask(__name__)
-DATABASE_PATH = os.getenv("DATABASE_PATH", "/data/iot.db")
+DATABASE_PATH = os.getenv("DATABASE_PATH", "data/iot.db")
 app.config["DATABASE_PATH"] = DATABASE_PATH
 initialize_database(DATABASE_PATH)
 

@@ -12,7 +12,7 @@ def identificar_aluno(response):
 
 @app.get("/health")
 def health():
-    return jsonify(status="ok", service=ALUNO), 200
+    return jsonify(status="ok", service=ALUNO), 503  # regressao controlada para demonstrar CI
 
 @app.put("/devices/<device_id>")
 def atualizar_device(device_id):

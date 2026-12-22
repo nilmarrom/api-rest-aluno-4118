@@ -1,4 +1,4 @@
-name: CI - EMPREENDAIoT
+name: CI - EMPREENDAIoT 1.0.0
 
 on:
   push:

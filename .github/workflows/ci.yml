@@ -56,3 +56,29 @@ jobs:
         run: |
           if test -f .env; then docker compose down -v; fi
           rm -f .env
+  registry:
+    name: Publicar imagem versionada - aluno-4118
+    needs: integracao
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Autenticar no GHCR com token efemero
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construir e publicar imagem 1.0.0
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/nilmarrom/iot-cloud-monitor-4118:1.0.0
+          labels: |
+            org.opencontainers.image.source=https://github.com/nilmarrom/api-rest-aluno-4118
+            org.opencontainers.image.version=1.0.0

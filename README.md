@@ -41,7 +41,7 @@ Cabeçalho X-Aluno: aluno-4118. Somente GET e a validação simulada estão expo
 python -m pip install -r requirements.txt pytest
 python -m pytest -v
 ```
-GitHub Actions executa testes unitários e depois constrói o Compose, verifica 200/400 via curl, histórico da imagem, usuário não-root e resumo de eventos. Baixe o artefato da execução bem-sucedida em Actions. Não confunda o endpoint local ao runner com o endpoint publicado na internet.
+GitHub Actions executa testes unitários e depois constrói o Compose, verifica 200/400 via curl, histórico da imagem, usuário não-root e resumo de eventos. Baixe o artefato da execução bem-sucedida em Actions. O job de registry publica a imagem versionada `ghcr.io/nilmarrom/iot-cloud-monitor-4118:1.0.0` somente após testes e integração na main. O acesso ao pacote depende de sua visibilidade no GHCR. Não confunda o endpoint local ao runner com o endpoint publicado na internet.
 
 ## Decisões de arquitetura
 - PaaS (Railway): mantém deploy e infraestrutura gerenciada separados do código; portas públicas apenas na API. Deploy a partir de imagem construída do Dockerfile, com servidor WSGI Gunicorn. Branch de desenvolvimento e pull request permitem testar antes da main.

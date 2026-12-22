@@ -1,13 +1,10 @@
 name: CI - aluno-4118
-
 on:
   push:
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   testes:
     name: Testes automatizados - aluno-4118
@@ -24,4 +21,38 @@ jobs:
         run: |
           date -u "+%Y-%m-%dT%H:%M:%SZ"
           echo "aluno-4118"
-          python -m pytest -v test_app.py
+          python -m pytest -v
+  integracao:
+    name: Docker Compose e pipeline IoT - aluno-4118
+    needs: testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gerar credenciais efemeras sem expor valores
+        shell: bash
+        run: |
+          set +x
+          db="$(openssl rand -hex 24)"
+          mq="$(openssl rand -hex 24)"
+          echo "::add-mask::$db"
+          echo "::add-mask::$mq"
+          umask 077
+          printf 'DB_PASSWORD=%s\nRABBITMQ_PASSWORD=%s\n' "$db" "$mq" > .env
+      - name: Construir e iniciar arquitetura
+        run: docker compose up -d --build --wait --wait-timeout 180 db broker api consumer
+      - name: Evidencias reais - aluno-4118
+        run: bash evidencias.sh
+      - name: Armazenar evidencias
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidencias-aluno-4118
+          path: evidencias-aluno-4118.txt
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Encerrar ambiente efemero
+        if: always()
+        run: |
+          if test -f .env; then docker compose down -v; fi
+          rm -f .env

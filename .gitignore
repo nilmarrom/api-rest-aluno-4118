@@ -7,3 +7,4 @@ __pycache__/
 evidencias*.txt
 *.pem
 *.key
+.pytest_cache/

@@ -1,33 +1,77 @@
-# API REST — aluno-4118
+# EMPREENDAIoT — Arquitetura completa em nuvem
 
-Módulo 4.2 — Lab 1 | EmpreendaIoT
+**Identificador do projeto:** 4118  
+**Versão:** 1.0.0
 
-API didática em Python/Flask, sem estado de sessão no servidor, com dados simulados. Identificação do aluno no cabeçalho `X-Aluno` e nas respostas JSON.
+## Objetivo
 
-## Executar no Google Cloud Shell
+Demonstrar uma solução IoT ponta a ponta com API REST stateless, mensageria, processamento idempotente, fila de mensagens inválidas (DLQ), persistência, contêineres e CI.
+
+## Arquitetura
+
+1. O simulador publica medições JSON no Redis Streams.
+2. O worker consome eventos, valida os campos e persiste os eventos válidos.
+3. O campo `event_id` é chave primária no SQLite. Reenvios são reconhecidos e não geram duplicidade.
+4. Eventos inválidos são enviados à stream `iot:events:dlq`; o ACK da mensagem original só ocorre depois da gravação na DLQ.
+5. A API Flask fornece saúde do serviço e resumo consolidado.
+
+## Executar localmente
+
+Requer Docker Engine e Docker Compose v2.
 
 ```bash
-git clone https://github.com/nilmarrom/api-rest-aluno-4118.git
-cd api-rest-aluno-4118
-bash testar.sh
+docker compose up --build -d
+docker compose logs -f worker simulator
 ```
 
-O script instala as dependências em ambiente virtual, inicia a API localmente, executa os dois testes com `curl -v` e registra suas saídas reais (incluindo cabeçalhos) em `evidencias-aluno-4118.txt`. Depois encerra o servidor.
+Testes HTTP:
 
 ```bash
-cloudshell download evidencias-aluno-4118.txt
+curl -v http://localhost:8080/health
+curl -v http://localhost:8080/api/v1/summary
+curl -v -X PUT http://localhost:8080/devices/sensor-01 -H "Content-Type: application/json" -d '{}'
+```
+
+Inspeção do contêiner:
+
+```bash
+docker compose exec api whoami
+docker history empreendaiot-api:1.0.0
+```
+
+Consulta da DLQ:
+
+```bash
+docker compose exec redis redis-cli XLEN iot:events:dlq
+docker compose exec redis redis-cli XRANGE iot:events:dlq - +
 ```
 
 ## Endpoints
 
-| Método | Rota | Resultado esperado |
-|---|---|---|
-| GET | /health | 200 OK |
-| PUT | /devices/aluno-4118, corpo JSON {} | 400 Bad Request |
-| PUT | /devices/aluno-4118, corpo JSON com nome não vazio | 200 OK (validação simulada, sem persistência) |
+- `GET /health`: estado da API.
+- `GET /api/v1/summary`: eventos processados, dispositivos e estatísticas das medições.
+- `PUT /devices/{device_id}`: validação de entrada; JSON inválido retorna HTTP 400.
 
-## Observabilidade
+## Modelo de serviço e implantação
 
-O HTTP 400 diferencia requisições inválidas de operações bem-sucedidas (200), possibilitando métricas de erros confiáveis, alertas e análise de logs, facilitando o diagnóstico de falhas de integração em sistemas distribuídos.
+A aplicação é empacotada em contêineres. O Compose orquestra API, worker, simulador e Redis no ambiente de demonstração. Para produção, recomenda-se PaaS ou serviço gerenciado de contêineres para API e worker, com Redis gerenciado e banco PostgreSQL gerenciado. A separação dos processos permite escalar consumidores independentemente da camada HTTP.
 
-Não versionar credenciais, arquivos .env ou logs. As evidências devem ser geradas no Cloud Shell e anexadas à atividade no Moodle.
+## Armazenamento
+
+SQLite foi escolhido para o protótipo didático e para demonstrar persistência e unicidade de `event_id`. Em cenário de múltiplas réplicas, deve ser substituído por PostgreSQL gerenciado. Redis Streams é o buffer de ingestão, não o repositório analítico final.
+
+## Streaming e Batch
+
+A ingestão, validação, deduplicação e gravação ocorrem em streaming, evento a evento. As métricas agregadas são calculadas sob demanda pela API; em evolução, uma rotina batch pode materializar resumos diários.
+
+## Segurança
+
+O processo do contêiner executa com usuário não-root. Credenciais não devem ser armazenadas no Git. Segredos de produção devem ser configurados no serviço de hospedagem, e arquivos `.env` permanecem ignorados pelo Git.
+
+## Estimativa de custos
+
+A execução local não exige infraestrutura de nuvem paga. O custo de publicação depende do provedor, região, memória, horas de execução, tráfego, armazenamento e serviço Redis. A estimativa financeira final deve utilizar a calculadora e os preços vigentes do provedor selecionado; este repositório não atribui valores sem cotação verificável.
+
+## Evidências a anexar ao relatório
+
+Capturas reais com o identificador 4118: HTTP 200 e 400, `docker history`, `whoami` não-root, GitHub Actions com execução falha e posterior execução verde, logs de duplicidade e DLQ, e JSON do endpoint público.

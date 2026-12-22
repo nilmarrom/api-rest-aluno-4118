@@ -31,7 +31,8 @@ def update_device(device_id):
 
 @app.get("/api/v1/summary")
 def summary():
-    with connect(DATABASE_PATH) as conn:
+    database_path = app.config["DATABASE_PATH"]
+    with connect(database_path) as conn:
         totals = conn.execute("""
             SELECT COUNT(*) AS processed_events,
                    ROUND(AVG(temperature), 2) AS average_temperature,

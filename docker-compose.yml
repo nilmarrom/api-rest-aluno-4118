@@ -1,0 +1,58 @@
+x-app: &app
+  build: .
+  image: api-rest-aluno-4118:1.0.0
+  environment:
+    PORT: "8080"
+    DB_HOST: db
+    DB_NAME: iot
+    DB_USER: iot
+    DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD}
+    RABBITMQ_HOST: broker
+    RABBITMQ_USER: iot
+    RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD}
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: iot
+      POSTGRES_DB: iot
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD}
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iot -d iot"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  broker:
+    image: rabbitmq:4.1-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: iot
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Defina RABBITMQ_PASSWORD}
+    volumes: [brokerdata:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      db: {condition: service_healthy}
+  consumer:
+    <<: *app
+    command: ["python", "consumer.py"]
+    healthcheck: {disable: true}
+    depends_on:
+      db: {condition: service_healthy}
+      broker: {condition: service_healthy}
+  simulator:
+    <<: *app
+    command: ["python", "simulator.py"]
+    healthcheck: {disable: true}
+    profiles: ["tools"]
+    depends_on:
+      broker: {condition: service_healthy}
+volumes:
+  dbdata:
+  brokerdata:

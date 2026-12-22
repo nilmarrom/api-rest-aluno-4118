@@ -1,0 +1,55 @@
+services:
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    image: empreendaiot-api:1.0.0
+    environment:
+      DATABASE_PATH: /data/iot.db
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - iot_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build: .
+    image: empreendaiot-api:1.0.0
+    command: ["python", "worker.py"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_PATH: /data/iot.db
+    volumes:
+      - iot_data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  simulator:
+    build: .
+    image: empreendaiot-api:1.0.0
+    command: ["python", "simulator/iot_simulator.py"]
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  redis_data:
+  iot_data:
